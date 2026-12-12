@@ -2,6 +2,30 @@ var url = $request.url;
 var body = $response.body || "";
 var text = typeof body === "string" ? body : "";
 
+function toBool(v, def) {
+  if (v === undefined || v === null || v === "") return def;
+  if (typeof v === "boolean") return v;
+  var s = String(v).toLowerCase().trim();
+  return s === "true" || s === "1" || s === "yes" || s === "on";
+}
+
+function getArg(name, def) {
+  try {
+    if (typeof $argument === "undefined" || $argument === null) return def;
+    if (typeof $argument === "object" && !Array.isArray($argument) && name in $argument) {
+      return toBool($argument[name], def);
+    }
+    if (typeof $argument === "string") {
+      var m = $argument.match(new RegExp('"' + name + '"\\s*:\\s*"?([^",}]+)"?'));
+      if (m) return toBool(m[1], def);
+    }
+  } catch (e) {}
+  return def;
+}
+
+var hideMemberCard = getArg("mine_hide_member_card", true);
+var hideToolbar = getArg("mine_hide_toolbar", true);
+
 var j;
 try {
   j = JSON.parse(text);
@@ -14,14 +38,18 @@ var BLOCK_TITLES = [
   "新人商品2023",
   "新人三单券2023",
   "搜索底纹",
-  "会员中心入口",
+  "文字搜索发现",
+  "搜索热榜",
   "互动专区1",
   "三排圈",
   "一拖四"
 ];
+if (hideMemberCard) BLOCK_TITLES.push("会员中心入口");
+if (hideToolbar) BLOCK_TITLES.push("常用工具栏");
 
 var BLOCK_INNER = ["双12", "今日疯抢", "轻松下厨房"];
 var SPLASH_BIZ = ["poweron_ad", "powerOnAd", "startup"];
+var AD_FEED_TYPES = ["3"];
 
 var removed = 0;
 var handled = false;
@@ -31,6 +59,18 @@ function matchAny(t, list) {
   for (var i = 0; i < list.length; i++) {
     if (t.indexOf(list[i]) >= 0) return true;
   }
+  return false;
+}
+
+function isAdFeedScene(sc) {
+  try {
+    var cs = sc.content;
+    if (!Array.isArray(cs)) return false;
+    for (var i = 0; i < cs.length; i++) {
+      var t = String(cs[i].feedStreamType || "");
+      if (matchAny(t, AD_FEED_TYPES)) return true;
+    }
+  } catch (e) {}
   return false;
 }
 
@@ -49,6 +89,11 @@ function dropFromArray(arr) {
     var el = arr[i];
     if (!el || typeof el !== "object") continue;
     if (matchAny(el.title, BLOCK_TITLES) || (el.title && matchAny(String(el.title), BLOCK_INNER))) {
+      arr.splice(i, 1);
+      n++;
+      continue;
+    }
+    if (el.bizCode === "bottom_feed_stream" && isAdFeedScene(el)) {
       arr.splice(i, 1);
       n++;
       continue;
