@@ -48,7 +48,7 @@ if (hideMemberCard) BLOCK_TITLES.push("会员中心入口");
 if (hideToolbar) BLOCK_TITLES.push("常用工具栏");
 
 var BLOCK_INNER = ["双12", "今日疯抢", "轻松下厨房"];
-var SPLASH_BIZ = ["poweron_ad", "powerOnAd", "startup"];
+var SPLASH_BIZ = ["poweron_ad", "powerOnAd", "startup", "explosion_screen"];
 var AD_FEED_TYPES = ["3"];
 
 var removed = 0;
